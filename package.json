@@ -1,0 +1,41 @@
+{
+    "author": "you",
+    "dependencies": {
+        "@rebble/clay": "^1.0.0"
+    },
+    "keywords": [
+        "pebble-app"
+    ],
+    "name": "flux-round",
+    "pebble": {
+        "capabilities": [
+            "configurable"
+        ],
+        "displayName": "Flux Round",
+        "enableMultiJS": true,
+        "manifestVersion": 2,
+        "messageKeys": [
+            "ColorMode",
+            "ForegroundColor",
+            "BackgroundColor",
+            "ShowSeconds",
+            "WipeForegroundColor",
+            "WipeBackgroundColor"
+        ],
+        "projectType": "native",
+        "resources": {
+            "media": []
+        },
+        "sdkVersion": "3",
+        "targetPlatforms": [
+            "emery",
+            "gabbro"
+        ],
+        "usesPermissions": [],
+        "uuid": "6324863b-b41e-40d4-adc0-7832ad9331ee",
+        "watchapp": {
+            "watchface": true
+        }
+    },
+    "version": "1.0.0"
+}
