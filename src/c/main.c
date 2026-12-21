@@ -39,7 +39,8 @@ typedef struct {                                // new fields are only ever appe
   GColor wipe_foreground, wipe_background;      // custom: colour set B (only used with seconds on)
 } Settings;
 static Settings s_set;
-static const uint32_t s_hour_pal[6][2] = FLUX_HOUR_PALETTE;
+static const uint32_t s_hour_pal[][2] = FLUX_HOUR_PALETTE;
+#define HOUR_PAL_LEN ((int)ARRAY_LENGTH(s_hour_pal))
 
 static void settings_load(void) {
   s_set.color_mode = COLOR_BY_HOUR; s_set.foreground = FLUX_INK; s_set.background = FLUX_BG;
@@ -55,10 +56,10 @@ static WipeColors pick_colors(int hour, int min) {
   if (s_set.color_mode == COLOR_CUSTOM) {
     a_bg = s_set.background; a_fg = s_set.foreground; b_bg = s_set.wipe_background; b_fg = s_set.wipe_foreground; a2_bg = a_bg;
   } else {
-    int h = hour % 6;
+    int h = hour % HOUR_PAL_LEN;
     a_bg = GColorFromHEX(s_hour_pal[h][0]); b_bg = GColorFromHEX(s_hour_pal[h][1]);
     a_fg = GColorFromHEX(FLUX_DIGIT_A);     b_fg = GColorFromHEX(FLUX_DIGIT_B);
-    a2_bg = min == 59 ? GColorFromHEX(s_hour_pal[(hour + 1) % 6][0]) : a_bg;
+    a2_bg = min == 59 ? GColorFromHEX(s_hour_pal[(hour + 1) % HOUR_PAL_LEN][0]) : a_bg;
   }
   WipeColors c;
   if (!s_set.show_seconds)  c = (WipeColors){ a_bg, a_fg, a_bg,  a_fg };   // no wipe: plain A

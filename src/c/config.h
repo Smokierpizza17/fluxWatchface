@@ -41,11 +41,14 @@
 // Debug: stretch every glyph transition by this factor (1 = normal speed).
 #define FLUX_ANIM_SLOWDOWN     8
 
-// Colour scheme "changes every hour": {A, B} backgrounds as 0xRRGGBB, indexed by hour % 6.
+// Colour scheme "changes every hour": {A, B} backgrounds as 0xRRGGBB, indexed by hour % (number of entries).
 // With seconds on, the wipe alternates every minute: even minutes A -> B, odd minutes B -> A.
-// The last wipe of an hour (xx:59) ends on the NEXT hour's A. Snapped to the nearest of the 64 e-paper colours.
+// The last wipe of an hour (xx:59) ends on the NEXT hour's A.
+// GColorFromHEX truncates each channel to 2 bits (0x00/0x55/0xAA/0xFF), so only exact palette values are used here.
+// A is always a bright colour (black digits), B always a dark one (white digits); every pair has WCAG contrast >= 5:1.
+// Keep the entry count a divisor of 24 so the cycle lines up with the day.
 #define FLUX_HOUR_PALETTE { \
-  {0x00E58A,0x5577FF}, {0xFF7A45,0xFF35B5}, {0xFF35B5,0x00BCD4}, \
-  {0x00BCD4,0xFF3B6A}, {0xFF3B6A,0xFFF02B}, {0xA855FF,0xFF7A45} }
+  {0x00FFAA,0x5555FF}, {0xFF5555,0xAA00AA}, {0xFF00AA,0x0055AA}, {0x00AAFF,0xAA0055}, \
+  {0xFFAA00,0x0000AA}, {0xAA55FF,0xAA5500}, {0xFF0055,0x005555}, {0xFFFF00,0x5500AA} }
 #define FLUX_DIGIT_A      0x000000   // digits over colour A
-#define FLUX_DIGIT_B      0xD9D9D9   // digits over colour B
+#define FLUX_DIGIT_B      0xFFFFFF   // digits over colour B
