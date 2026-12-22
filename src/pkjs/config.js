@@ -15,10 +15,16 @@ module.exports = [
         ]
       },
       {
-        "type": "toggle",
-        "messageKey": "ShowSeconds",
+        "type": "select",
+        "messageKey": "SecondsMode",
         "label": "Show seconds (colour wipe)",
-        "defaultValue": false
+        "description": "\"With backlight/tap\" only shows seconds while the backlight is on or for a few seconds after you tap the watch, to save battery.",
+        "defaultValue": "0",
+        "options": [
+          { "label": "Always off", "value": "0" },
+          { "label": "Always on", "value": "1" },
+          { "label": "With backlight/tap", "value": "2" }
+        ]
       },
       {
         "type": "color",

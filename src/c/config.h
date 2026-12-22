@@ -31,8 +31,12 @@
 // Colours used when the settings page is on "Custom" and nothing has been chosen yet (any GColor)
 #define FLUX_INK               GColorWhite   // colour set A
 #define FLUX_BG                GColorBlack
-#define FLUX_INK_B             GColorBlack   // colour set B (only used with seconds on)
+#define FLUX_INK_B             GColorBlack   // colour set B (only used while seconds show)
 #define FLUX_BG_B              GColorWhite
+
+// Seconds "with backlight/tap": how long the seconds wipe stays after a wrist tap (the backlight, when on,
+// keeps it showing on its own for as long as it is lit)
+#define FLUX_SECONDS_TAP_MS    5000
 
 // Debug: time runs this many times faster than real (1 = normal). The seconds wipe follows it as well,
 // e.g. 60 = one displayed minute per real second. Anything but 1 uses a timer instead of the tick service.

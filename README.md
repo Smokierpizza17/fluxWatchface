@@ -41,9 +41,9 @@ pebble install --emulator gabbro      # or emery
 | Setting | |
 |---|---|
 | Colour scheme | *Changes every hour* or *Custom* |
-| Show seconds (colour wipe) | Redraws once per second while on, so expect more battery use |
+| Show seconds (colour wipe) | *Always off*, *Always on* or *With backlight/tap*. The face redraws once per second while seconds show, so *Always on* uses the most battery. *With backlight/tap* shows seconds only while the backlight is on, or for `FLUX_SECONDS_TAP_MS` (5 s) after a wrist tap, and shows the plain A colours otherwise |
 | Colour A: background / foreground | Custom scheme only |
-| Colour B: background / foreground | Custom scheme with seconds on only |
+| Colour B: background / foreground | Custom scheme with seconds not *Always off* |
 
 ## Tuning (`src/c/config.h`)
 

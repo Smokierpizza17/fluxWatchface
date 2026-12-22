@@ -32,20 +32,25 @@ static void clock_local(int *hour, int *min, int *sec) {
 // ---- settings (Clay) ----
 #define SETTINGS_KEY 1
 enum { COLOR_BY_HOUR = 0, COLOR_CUSTOM = 1 };
+// Seconds wipe: never, always, or only while the backlight is on / for a moment after a wrist tap.
+// Values 0 and 1 match the old `bool show_seconds` byte, so saved settings from before stay valid.
+enum { SECONDS_OFF = 0, SECONDS_ON = 1, SECONDS_WAKE = 2 };
 typedef struct {                                // new fields are only ever appended (older saved data stays readable)
   uint8_t color_mode;
   GColor foreground, background;                // custom: colour set A
-  bool show_seconds;
-  GColor wipe_foreground, wipe_background;      // custom: colour set B (only used with seconds on)
+  uint8_t seconds_mode;                         // SECONDS_*
+  GColor wipe_foreground, wipe_background;      // custom: colour set B (only used while seconds show)
 } Settings;
 static Settings s_set;
+static bool s_secs_active;                      // is the seconds wipe showing right now?
 static const uint32_t s_hour_pal[][2] = FLUX_HOUR_PALETTE;
 #define HOUR_PAL_LEN ((int)ARRAY_LENGTH(s_hour_pal))
 
 static void settings_load(void) {
   s_set.color_mode = COLOR_BY_HOUR; s_set.foreground = FLUX_INK; s_set.background = FLUX_BG;
-  s_set.show_seconds = false; s_set.wipe_foreground = FLUX_INK_B; s_set.wipe_background = FLUX_BG_B;
+  s_set.seconds_mode = SECONDS_OFF; s_set.wipe_foreground = FLUX_INK_B; s_set.wipe_background = FLUX_BG_B;
   persist_read_data(SETTINGS_KEY, &s_set, sizeof s_set);
+  if (s_set.seconds_mode > SECONDS_WAKE) s_set.seconds_mode = SECONDS_OFF;
 }
 // Hour as displayed, following the watch's 12h/24h system setting: 0..23, or 1..12 in 12-hour style (the layout
 // table has every minute of the day, and 1:05 in 12-hour style is the same digits as 01:05).
@@ -70,7 +75,7 @@ static WipeColors pick_colors(int hour, int min) {
     a2_bg = min == 59 ? GColorFromHEX(s_hour_pal[(hour + 1) % HOUR_PAL_LEN][0]) : a_bg;
   }
   WipeColors c;
-  if (!s_set.show_seconds)  c = (WipeColors){ a_bg, a_fg, a_bg,  a_fg };   // no wipe: plain A
+  if (!s_secs_active)       c =(WipeColors){ a_bg, a_fg, a_bg,  a_fg };   // no wipe: plain A
   else if (!(min & 1))      c = (WipeColors){ a_bg, a_fg, b_bg,  b_fg };
   else                      c = (WipeColors){ b_bg, b_fg, a2_bg, a_fg };
   return c;
@@ -81,27 +86,62 @@ static AppTimer *s_clock_timer;
 static void clock_poll_cb(void *data) {          // only used when FLUX_TIME_SPEED != 1
   int h, m, s; clock_local(&h, &m, &s);
   if (h != s_hour || m != s_min) show_time(h, m, true);
-  else if (s_layer && s_set.show_seconds) layer_mark_dirty(s_layer);
+  else if (s_layer && s_secs_active) layer_mark_dirty(s_layer);
   s_clock_timer = app_timer_register(FLUX_CLOCK_POLL_MS, clock_poll_cb, NULL);
 }
-static void subscribe_ticks(void) {              // once a second only while the seconds wipe is on
+static void subscribe_ticks(void) {              // once a second only while the seconds wipe is showing
   tick_timer_service_unsubscribe();
-  if (FLUX_TIME_SPEED == 1) tick_timer_service_subscribe(s_set.show_seconds ? SECOND_UNIT : MINUTE_UNIT, tick_handler);
+  if (FLUX_TIME_SPEED == 1) tick_timer_service_subscribe(s_secs_active ? SECOND_UNIT : MINUTE_UNIT, tick_handler);
   else if (!s_clock_timer) s_clock_timer = app_timer_register(FLUX_CLOCK_POLL_MS, clock_poll_cb, NULL);
+}
+
+// ---- "with backlight/tap": seconds show while the backlight is on, or for a short while after a tap ----
+static bool      s_backlight_on;
+static AppTimer *s_tap_timer;
+static bool      s_wake_subscribed;
+static void seconds_update(void) {               // recompute s_secs_active; only touch the tick service on change
+  bool active = s_set.seconds_mode == SECONDS_ON ||
+                (s_set.seconds_mode == SECONDS_WAKE && (s_backlight_on || s_tap_timer));
+  if (active == s_secs_active) return;
+  s_secs_active = active;
+  subscribe_ticks();
+  if (s_layer) layer_mark_dirty(s_layer);
+}
+static void tap_timer_cb(void *data) { s_tap_timer = NULL; seconds_update(); }
+static void tap_handler(AccelAxisType axis, int32_t direction) {
+  if (s_tap_timer) app_timer_reschedule(s_tap_timer, FLUX_SECONDS_TAP_MS);
+  else s_tap_timer = app_timer_register(FLUX_SECONDS_TAP_MS, tap_timer_cb, NULL);
+  seconds_update();
+}
+static void backlight_handler(bool on) { s_backlight_on = on; seconds_update(); }
+static void seconds_apply_mode(void) {           // after load / settings change: (un)subscribe the wake sources
+  bool wake = s_set.seconds_mode == SECONDS_WAKE;
+  if (wake && !s_wake_subscribed) {
+    s_backlight_on = light_is_on();
+    backlight_service_subscribe(backlight_handler);
+    accel_tap_service_subscribe(tap_handler);
+  } else if (!wake && s_wake_subscribed) {
+    backlight_service_unsubscribe();
+    accel_tap_service_unsubscribe();
+    if (s_tap_timer) { app_timer_cancel(s_tap_timer); s_tap_timer = NULL; }
+    s_backlight_on = false;
+  }
+  s_wake_subscribed = wake;
+  seconds_update();
 }
 static int tuple_int(const Tuple *t) { return t->type == TUPLE_CSTRING ? atoi(t->value->cstring) : (int)t->value->int32; }
 static void inbox_received(DictionaryIterator *it, void *ctx) {
   Tuple *m = dict_find(it, MESSAGE_KEY_ColorMode), *f = dict_find(it, MESSAGE_KEY_ForegroundColor), *b = dict_find(it, MESSAGE_KEY_BackgroundColor);
-  Tuple *sec = dict_find(it, MESSAGE_KEY_ShowSeconds), *wf = dict_find(it, MESSAGE_KEY_WipeForegroundColor), *wb = dict_find(it, MESSAGE_KEY_WipeBackgroundColor);
+  Tuple *sec = dict_find(it, MESSAGE_KEY_SecondsMode),*wf = dict_find(it, MESSAGE_KEY_WipeForegroundColor), *wb = dict_find(it, MESSAGE_KEY_WipeBackgroundColor);
   if (m) s_set.color_mode = tuple_int(m) == 1 ? COLOR_CUSTOM : COLOR_BY_HOUR;
   if (f) s_set.foreground = GColorFromHEX(tuple_int(f));
   if (b) s_set.background = GColorFromHEX(tuple_int(b));
-  if (sec) s_set.show_seconds = tuple_int(sec) != 0;
+  if (sec) { int v = tuple_int(sec); s_set.seconds_mode = (v >= SECONDS_OFF && v <= SECONDS_WAKE) ? v : SECONDS_OFF; }
   if (wf) s_set.wipe_foreground = GColorFromHEX(tuple_int(wf));
   if (wb) s_set.wipe_background = GColorFromHEX(tuple_int(wb));
   if (m || f || b || sec || wf || wb) {
     persist_write_data(SETTINGS_KEY, &s_set, sizeof s_set);
-    subscribe_ticks(); if (s_layer) layer_mark_dirty(s_layer);
+    seconds_apply_mode(); if (s_layer) layer_mark_dirty(s_layer);
   }
 }
 
@@ -123,7 +163,7 @@ static void update_proc(Layer *layer, GContext *ctx) {
   // they cannot disagree at the minute change.
   int ch, cm, cs; clock_local(&ch, &cm, &cs);
   WipeColors wc = pick_colors(ch, cm);
-  int split = s_set.show_seconds ? (60 - cs) * FLUX_H / 60 : FLUX_H;
+  int split = s_secs_active ?(60 - cs) * FLUX_H / 60 : FLUX_H;
   flux_fill_bg(&surf, wc.bg.argb, wc.bg2.argb, split);
   flux_draw(&surf, s_cur, wc.ink.argb, wc.ink2.argb, split, s_cfg.fade_threshold_pct, s_dy);
   graphics_release_frame_buffer(ctx, fb);
@@ -192,9 +232,12 @@ static void init(void) {
   int h, m, s; s_vt0 = s_rt0 = epoch_ms(); clock_local(&h, &m, &s);
   show_time(h, m, false);
   subscribe_ticks();
+  seconds_apply_mode();
 }
 static void deinit(void) {
   tick_timer_service_unsubscribe();
+  if (s_wake_subscribed) { backlight_service_unsubscribe(); accel_tap_service_unsubscribe(); }
+  if (s_tap_timer) app_timer_cancel(s_tap_timer);
   if (s_clock_timer) app_timer_cancel(s_clock_timer);
   window_destroy(s_window);                             // window_unload cancels the frame timer
 }
