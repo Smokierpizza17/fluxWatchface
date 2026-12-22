@@ -47,6 +47,14 @@ static void settings_load(void) {
   s_set.show_seconds = false; s_set.wipe_foreground = FLUX_INK_B; s_set.wipe_background = FLUX_BG_B;
   persist_read_data(SETTINGS_KEY, &s_set, sizeof s_set);
 }
+// Hour as displayed, following the watch's 12h/24h system setting: 0..23, or 1..12 in 12-hour style (the layout
+// table has every minute of the day, and 1:05 in 12-hour style is the same digits as 01:05).
+// Colours keep using the real 0..23 hour.
+static int display_hour(int hour) {
+  if (clock_is_24h_style()) return hour;
+  hour %= 12;
+  return hour ? hour : 12;
+}
 // Colours above / below the wipe line for a given minute.
 // Even minutes wipe A -> B (B rises from the bottom), odd minutes B -> A, so every minute starts on the
 // colour the previous one ended on. By-hour mode: the wipe at xx:59 ends on the next hour's A.
@@ -134,7 +142,7 @@ static void show_time(int hour, int minute, bool animate) {
   APP_LOG(APP_LOG_LEVEL_DEBUG, "show_time %d:%02d animate=%d", hour, minute, animate);
   if (s_frame_timer) { app_timer_cancel(s_frame_timer); s_frame_timer = NULL; }
   if (animate) memcpy(s_from, s_cur, sizeof s_cur);        // start from whatever is on screen right now
-  flux_shape_for(hour, minute, s_to);
+  flux_shape_for(display_hour(hour), minute, s_to);
   if (!animate || s_cfg.transition == FLUX_TR_NONE) {
     memcpy(s_cur, s_to, sizeof s_cur); s_running = false; layer_mark_dirty(s_layer); return;
   }

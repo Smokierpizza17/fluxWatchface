@@ -15,6 +15,7 @@ A recreation of the Apple Watch **Flux** watch face for Pebble. Four huge digits
 - **Morphing digits** using Pebble's moook timing, or a plain cubic ease. Every glyph has the same number of centre-line points, so any digit can turn into any other.
 - **Seconds wipe** (optional). A coloured boundary climbs from the bottom to the top over one minute. The colours alternate between two sets, **A** and **B**, so each minute starts on the colour the last one ended on, with no jump at the minute change.
 - **Colour schemes:** *changes every hour* (an eight-pair palette, indexed by `hour % 8`) or *custom* (pick A and B yourself).
+- **12h / 24h**: follows the watch's own time format setting. 12-hour style shows 1–12 with no AM/PM; the by-hour colours still follow the 24-hour clock.
 - **Settings page** (Clay) in the Pebble app.
 - **Timeline Quick View** handling: the time shifts up when the peek appears. (Quick View is not supported on round watches, so this only matters on Time 2.)
 
