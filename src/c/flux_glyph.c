@@ -113,7 +113,7 @@ void flux_glyph(int d, int rx0, int ry0, int rx1, int ry1, float par_milli, floa
   static float cum[MAXO]; cum[0] = 0;
   for (int i = 1; i < m; i++) cum[i] = cum[i - 1] + hypotf(O[i][0] - O[i - 1][0], O[i][1] - O[i - 1][1]);
   float L = cum[m - 1]; if (L == 0) L = 1;
-  float T[FLUX_NP];
+  static float T[FLUX_NP];                          // static like O/cum: keeps ~0.5 KB off the app stack
   for (int j = 0; j < FLUX_NP; j++) T[j] = (float)j / (FLUX_NP - 1) * L;
   for (int q = 0; q < np; q++) { float a = cum[pin[q]]; int j = (int)rnd(a / L * (FLUX_NP - 1)); if (j > 0 && j < FLUX_NP - 1) T[j] = a; }
   int s = 0;

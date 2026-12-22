@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------------------
-// Flux for Pebble Round 2 - animation / look settings.
+// Flux for Pebble Round 2 (gabbro) and Pebble Time 2 (emery) - animation / look settings.
 // Everything here is a compile-time default that seeds the runtime FluxCfg
 // (see flux_cfg_default() in flux_anim.c), so a Clay / AppMessage settings page
 // can later overwrite the same struct without touching the animation code.
@@ -26,7 +26,7 @@
 #define FLUX_SLOWMO_PCT        100            // 100 = real time, 400 = 4x slower (handy in the emulator)
 #define FLUX_SNAP_PIXELS       1              // round every point to whole pixels while moving
 #define FLUX_FADE_X10          14             // moook: appearing/vanishing digits fade at this rate (x10)
-#define FLUX_FADE_THRESHOLD    50             // a digit is drawn while its "alpha" >= this % (no real alpha on e-paper)
+#define FLUX_FADE_THRESHOLD    50             // a digit is drawn while its "alpha" >= this % (the rasteriser has no real alpha)
 
 // Colours used when the settings page is on "Custom" and nothing has been chosen yet (any GColor)
 #define FLUX_INK               GColorWhite   // colour set A
@@ -38,8 +38,7 @@
 // e.g. 60 = one displayed minute per real second. Anything but 1 uses a timer instead of the tick service.
 #define FLUX_TIME_SPEED        1
 #define FLUX_CLOCK_POLL_MS     50             // poll interval when FLUX_TIME_SPEED != 1
-// Debug: stretch every glyph transition by this factor (1 = normal speed).
-#define FLUX_ANIM_SLOWDOWN     8
+// Debug: to slow the digit transitions down, raise FLUX_SLOWMO_PCT above.
 
 // Colour scheme "changes every hour": {A, B} backgrounds as 0xRRGGBB, indexed by hour % (number of entries).
 // With seconds on, the wipe alternates every minute: even minutes A -> B, odd minutes B -> A.

@@ -47,7 +47,7 @@ void flux_stroke(FluxSurface *s, const float *pts, int n, const float clip[4], u
   if (cy1 > s->height) cy1 = s->height;
   if (cx0 >= cx1 || cy0 >= cy1) return;
   // 1. drop repeated points and merge collinear runs (long straight strokes become one quad)
-  float qx[FLUX_NP], qy[FLUX_NP], dx[FLUX_NP], dy[FLUX_NP]; int m = 0;
+  static float qx[FLUX_NP], qy[FLUX_NP], dx[FLUX_NP], dy[FLUX_NP]; int m = 0;   // static: ~2 KB, kept off the small app stack
   qx[0] = pts[0]; qy[0] = pts[1] + yoff; m = 1;
   for (int i = 1; i < n; i++) {
     float x = pts[2 * i], y = pts[2 * i + 1] + yoff;

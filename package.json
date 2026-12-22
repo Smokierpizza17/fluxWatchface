@@ -1,17 +1,17 @@
 {
-    "author": "you",
+    "author": "smokierpizza",
     "dependencies": {
         "@rebble/clay": "^1.0.0"
     },
     "keywords": [
         "pebble-app"
     ],
-    "name": "flux-round",
+    "name": "flux",
     "pebble": {
         "capabilities": [
             "configurable"
         ],
-        "displayName": "Flux Round",
+        "displayName": "Flux",
         "enableMultiJS": true,
         "manifestVersion": 2,
         "messageKeys": [
@@ -37,5 +37,5 @@
             "watchface": true
         }
     },
-    "version": "1.0.0"
+    "version": "0.2.0"
 }
